@@ -1,0 +1,12 @@
+# Testing
+set project to "my_app"
+say "Building {project}..."
+where am i
+make folder "{project}"
+go to "{project}"
+where am i
+make fule "index.txt"
+list files
+go to ..
+delete "{project}"
+say "Cleaned up!"
