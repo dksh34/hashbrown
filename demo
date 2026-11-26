@@ -5,7 +5,7 @@ where am i
 make folder "{project}"
 go to "{project}"
 where am i
-make fule "index.txt"
+make file "index.txt"
 list files
 go to ..
 delete "{project}"
