@@ -4,6 +4,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE}")" && pwd)"
 source "$ROOT_DIR/src/core.sh"
 source "$ROOT_DIR/src/text.sh"
 source "$ROOT_DIR/src/system.sh"
+source "$ROOT_DIR/src/logic.sh"
 
 translate_single_cmd() {
     local line
@@ -53,6 +54,8 @@ translate_single_cmd() {
             if translated=$(translate_text_cmd "$line"); then
                 echo "$translated"
             elif translated=$(translate_sys_cmd "$line"); then
+                echo "$translated"
+            elif translated=$(translate_logic_cmd "$line"); then
                 echo "$translated"
             else
                 echo "Error on line $line_num: Unknown command '$line'" >&2
@@ -114,15 +117,21 @@ case "$1" in
         echo "✅ Compiled '$2' -> '$3'"
         ;;
     *)
+         
         if [ ! -f "$1" ]; then
-            echo "Usage: ./hashbrown <script_file> | compile <in> <out.sh>"
-            exit 1
-        fi
-        line_count=0
-        while IFS= read -r line || [ -n "$line" ]; do
-            ((line_count++))
-            out=$(compile_line "$line" "$line_count") || exit 1
-            [ -n "$out" ] && eval "$out"
-        done < "$1"
-        ;;
+         echo "Usage: ./hashbrown <script_file> | compile <in> <out.sh>"
+         exit 1
+     fi
+     full_script=""
+     line_count=0
+     while IFS= read -r line || [ -n "$line" ]; do
+         ((line_count++))
+         out=$(compile_line "$line" "$line_count") || exit 1
+         [ -n "$out" ] && full_script+="$out"$'\n'
+     done < "$1"
+     eval "$full_script"
+     ;;
+
 esac
+
+

@@ -49,3 +49,21 @@ delete "pack_test"
 delete "backup.tar.gz"
 
 say "All v0.4 systems operational!"
+
+# Testing v0.5 Math, Conditionals & Loops
+set scpre to 0
+
+repeat 4 times
+    add 5 to score
+    say "Current Score: {score}"
+done
+
+if {score} is greater than 15 then
+    say "🏆 High score unlocked!"
+otherwise
+    say "Keep trying!"
+end
+
+if command "git" is installed then
+    say "✅ Git is ready on Fedora!"
+end
