@@ -33,3 +33,19 @@ read "notes.txt"
 
 delete "notes.txt"
 say "v0.2 Text Engine Passed!"
+
+# Testing v0.4 System, Networking, Archives & Command Capture
+set current_user to output of "whoami"
+say "Running as {current_user} on Fedora!"
+
+say "--- Testing Archive ---"
+make folder "pack_test"
+write "inside archive" into "pack_test/hello.txt"
+pack "pack_test" into "backup.tar.gz"
+delete "pack_test"
+unpack "backup.tar.gz"
+read "pack_test/hello.txt"
+delete "pack_test"
+delete "backup.tar.gz"
+
+say "All v0.4 systems operational!"

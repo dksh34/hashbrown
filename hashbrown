@@ -3,75 +3,126 @@
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE}")" && pwd)"
 source "$ROOT_DIR/src/core.sh"
 source "$ROOT_DIR/src/text.sh"
+source "$ROOT_DIR/src/system.sh"
 
-if [ -z "$1" ] || [ ! -f "$1" ]; then
-    echo "Usage: ./hashbrown <script_file>"
-    exit 1
-fi
+translate_single_cmd() {
+    local line
+    line=$(trim_spaces "$1")
+    local line_num="$2"
 
-run_english() {
+    case "$line" in
+        "say "*) echo "echo ${line#say }" ;;
+        "ask "*" for "*)
+            local var="${line#ask }"
+            var="${var%% for *}"
+            echo "read -rp ${line#* for } $var"
+            ;;
+        "set "*" to output of "*)
+            local var="${line#set }"
+            var="${var%% to output of *}"
+            local cmd="${line#* to output of }"
+            cmd="${cmd#\"}" ; cmd="${cmd%\"}"
+            echo "$var=\$($cmd)"
+            ;;
+        "set "*" to "*)
+            local var="${line#set }"
+            var="${var%% to *}"
+            echo "$var=${line#* to }"
+            ;;
+        "export "*" as "*)
+            local var="${line#export }"
+            var="${var%% as *}"
+            echo "export $var=${line#* as }"
+            ;;
+        "where am i") echo "pwd" ;;
+        "go to "*) echo "cd ${line#go to }" ;;
+        "list files") echo "ls -la" ;;
+        "make folder "*) echo "mkdir -p ${line#make folder }" ;;
+        "make file "*) echo "touch ${line#make file }" ;;
+        "copy "*" to "*)
+            local args="${line#copy }"
+            echo "cp -r ${args%% to *} ${args#* to }"
+            ;;
+        "move "*" to "*)
+            local args="${line#move }"
+            echo "mv ${args%% to *} ${args#* to }"
+            ;;
+        "delete "*) echo "rm -rf ${line#delete }" ;;
+        *)
+            local translated
+            if translated=$(translate_text_cmd "$line"); then
+                echo "$translated"
+            elif translated=$(translate_sys_cmd "$line"); then
+                echo "$translated"
+            else
+                echo "Error on line $line_num: Unknown command '$line'" >&2
+                return 1
+            fi
+            ;;
+    esac
+}
+
+compile_line() {
     local raw="$1"
     local line_num="$2"
     local line
     line=$(trim_spaces "$raw")
 
     [[ -z "$line" || "$line" == \#* ]] && return 0
-
     line=$(swap_vars "$line")
 
-    case "$line" in
-        "say "*)
-            eval "echo ${line#say }"
-            ;;
-        "set "*" to "*)
-            local var="${line#set }"
-            var="${var%% to *}"
-            local val="${line#* to }"
-            eval "$var=$val"
-            ;;
+    local pipeline=""
+    local rest="$line"
+    while [[ "$rest" == *" then "* ]]; do
+        local part="${rest%% then *}"
+        rest="${rest#* then }"
+        local translated
+        translated=$(translate_single_cmd "$part" "$line_num") || return 1
+        pipeline+="$translated | "
+    done
 
-        "where am i")
-            pwd
-            ;;
-        "go to "*)
-            eval "cd ${line#go to }"
-            ;;
-        "list files")
-            ls -la
-            ;;
+    local last_part
+    last_part=$(translate_single_cmd "$rest" "$line_num") || return 1
+    pipeline+="$last_part"
 
-        "make folder "*)
-            eval "mkdir -p ${line#make folder }"
-            ;;
-        "make file "*)
-            eval "touch ${line#make file }"
-            ;;
-        "copy "*" to "*)
-            local args="${line#copy }"
-            eval "cp -r ${args%% to *} ${args#* to }"
-            ;;
-        "move "*" to "*)
-            local args="${line#move }"
-            eval "mv ${args%% to *} ${args#* to }"
-            ;;
-        "delete "*)
-            eval "rm -rf ${line#delete }"
-            ;;
-
-        *)
-            local text_cmd
-            if text_cmd=$(translate_text_cmd "$line"); then
-                eval "$text_cmd"
-            else
-                echo "Error on line $line_num: Unknown command '$raw'"
-                exit 1
-            fi
-            ;;
-    esac
+    echo "$pipeline"
 }
 
-line_count=0
-while IFS= read -r line || [ -n "$line" ]; do
-    ((line_count++))
-    run_english "$line" "$line_count"
-done < "$1"
+# --- CLI MODES ---
+case "$1" in
+    "")
+        echo "🥔 Hashbrown Interactive Shell (type 'exit' to quit)"
+        while true; do
+            read -rp "hb> " input || break
+            [[ "$input" == "exit" ]] && break
+            cmd=$(compile_line "$input" 1) && eval "$cmd"
+        done
+        ;;
+    "compile")
+        if [ -z "$2" ] || [ -z "$3" ] || [ ! -f "$2" ]; then
+            echo "Usage: ./hashbrown compile <input_script> <output.sh>"
+            exit 1
+        fi
+        echo "#!/usr/bin/env bash" > "$3"
+        line_count=0
+        while IFS= read -r line || [ -n "$line" ]; do
+            ((line_count++))
+            out=$(compile_line "$line" "$line_count") || exit 1
+            [ -n "$out" ] && echo "$out" >> "$3"
+        done < "$2"
+        chmod +x "$3"
+        echo "✅ Compiled '$2' -> '$3'"
+        ;;
+    *)
+        if [ ! -f "$1" ]; then
+            echo "Usage: ./hashbrown <script_file> | compile <in> <out.sh>"
+            exit 1
+        fi
+        line_count=0
+        while IFS= read -r line || [ -n "$line" ]; do
+            ((line_count++))
+            out=$(compile_line "$line" "$line_count") || exit 1
+            [ -n "$out" ] && eval "$out"
+        done < "$1"
+        ;;
+esac
