@@ -1,0 +1,17 @@
+# Fedora System Health Check written in Hashbrown
+set current_user to output of "whoami"
+say "🥔 Running Fedora Health Check for {current_user}..."
+
+say "--- Memory Usage ---"
+check memory then first 2 lines
+
+say "--- Disk Usage ---"
+check disk then first 2 lines
+
+if command "git" is installed then 
+    say "✅ Git is installed"
+end
+
+if command "fish" is installed then 
+    say "✅ Fish shell is installed"
+end
