@@ -1,4 +1,4 @@
-# Testing
+# Testing 1 & 2
 set project to "my_app"
 say "Building {project}..."
 where am i
@@ -10,3 +10,26 @@ list files
 go to ..
 delete "{project}"
 say "Cleaned up!"
+
+# Testing v0.2 Text Processing
+make file "notes.txt"
+write "banana" into "notes.txr"
+append "apple" to "notes.txt"
+append "cherry" to "notes.txt"
+append "banana" to "notes.txt"
+
+say "--- Full File ---"
+read "notes.txt"
+
+say "--- Search for apple ---"
+find "apple" in "notes.txt"
+
+say "--- Unique & Sorted ---"
+unique lines in "notes.txt"
+
+say "--- Replacing banana with mango ---"
+replace "banana" with "mango" in "notes.txt"
+read "notes.txt"
+
+delete "notes.txt"
+say "v0.2 Text Engine Passed!"

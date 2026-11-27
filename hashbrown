@@ -2,6 +2,7 @@
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE}")" && pwd)"
 source "$ROOT_DIR/src/core.sh"
+source "$ROOT_DIR/src/text.sh"
 
 if [ -z "$1" ] || [ ! -f "$1" ]; then
     echo "Usage: ./hashbrown <script_file>"
@@ -58,8 +59,13 @@ run_english() {
             ;;
 
         *)
-            echo "Error on line $line_num: Unknown command '$raw'"
-            exit 1
+            local text_cmd
+            if text_cmd=$(translate_text_cmd "$line"); then
+                eval "$text_cmd"
+            else
+                echo "Error on line $line_num: Unknown command '$raw'"
+                exit 1
+            fi
             ;;
     esac
 }
